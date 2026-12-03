@@ -9,13 +9,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.lab6.ui.theme.Lab6Theme
+import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -59,14 +61,28 @@ fun ClocksScreen(
     zoneIds: List<String>,
     modifier: Modifier = Modifier
 ) {
-    // Wielkie HH = format 24-godzinny (np. 15:00 zamiast 3:00)
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm:ss") }
     val dateFormatter = remember {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Locale.getDefault())
     }
 
+    var currentTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var isScreenVisible by remember { mutableStateOf(true) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { isScreenVisible = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { isScreenVisible = false }
+
+    LaunchedEffect(isScreenVisible) {
+        while (isScreenVisible) {
+            currentTick = System.currentTimeMillis()
+            Log.d("CLOCK_TICK", "Odświeżenie zegara: $currentTick")
+            val delayToNextSecond = 1000L - (System.currentTimeMillis() % 1000L)
+            delay(delayToNextSecond)
+        }
+    }
+
     val localZone = ZoneId.systemDefault()
-    val localNow = ZonedDateTime.now(localZone)
+    val localNow = remember(currentTick) { ZonedDateTime.now(localZone) }
 
     Column(
         modifier = modifier
