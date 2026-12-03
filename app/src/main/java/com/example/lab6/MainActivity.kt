@@ -1,8 +1,6 @@
 package com.example.lab6
 
-import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,7 +15,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
 import com.example.lab6.ui.theme.Lab6Theme
+import kotlinx.serialization.Serializable
+
+// Klucze opisujące ekrany na stosie nawigacji (Navigation 3)
+@Serializable
+data object SelectionRoute : NavKey
+
+@Serializable
+data class ClocksRoute(val zones: List<String>) : NavKey
 
 data class TimeZoneOption(val city: String, val zoneId: String)
 
@@ -33,33 +43,33 @@ val availableZones = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d("LIFECYCLE_LOG", "MainActivity: onCreate")
         enableEdgeToEdge()
         setContent {
             Lab6Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    ZoneSelectionScreen(
-                        onShowTimeClick = { selectedZones ->
-                            val intent = Intent(this, TimeActivity::class.java).apply {
-                                putStringArrayListExtra(
-                                    TimeActivity.EXTRA_ZONES,
-                                    ArrayList(selectedZones)
+                    val backStack = rememberNavBackStack(SelectionRoute)
+
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { backStack.removeLastOrNull() },
+                        modifier = Modifier.padding(innerPadding),
+                        entryProvider = entryProvider {
+                            entry<SelectionRoute> {
+                                ZoneSelectionScreen(
+                                    onShowTimeClick = { selectedZones ->
+                                        backStack.add(ClocksRoute(selectedZones))
+                                    }
                                 )
                             }
-                            startActivity(intent)
-                        },
-                        modifier = Modifier.padding(innerPadding)
+                            entry<ClocksRoute> { route ->
+                                ClocksScreen(zoneIds = route.zones)
+                            }
+                        }
                     )
                 }
             }
         }
     }
-
-    override fun onStart() { super.onStart(); Log.d("LIFECYCLE_LOG", "MainActivity: onStart") }
-    override fun onResume() { super.onResume(); Log.d("LIFECYCLE_LOG", "MainActivity: onResume") }
-    override fun onPause() { super.onPause(); Log.d("LIFECYCLE_LOG", "MainActivity: onPause") }
-    override fun onStop() { super.onStop(); Log.d("LIFECYCLE_LOG", "MainActivity: onStop") }
-    override fun onDestroy() { super.onDestroy(); Log.d("LIFECYCLE_LOG", "MainActivity: onDestroy") }
 }
 
 @Composable
