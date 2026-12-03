@@ -1,47 +1,146 @@
 package com.example.lab6
 
+import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.lab6.ui.theme.Lab6Theme
+
+data class TimeZoneOption(val city: String, val zoneId: String)
+
+val availableZones = listOf(
+    TimeZoneOption("Warsaw", "Europe/Warsaw"),
+    TimeZoneOption("New York", "America/New_York"),
+    TimeZoneOption("Tokyo", "Asia/Tokyo"),
+    TimeZoneOption("Sydney", "Australia/Sydney"),
+    TimeZoneOption("São Paulo", "America/Sao_Paulo"),
+    TimeZoneOption("Cairo", "Africa/Cairo")
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d("LIFECYCLE_LOG", "MainActivity: onCreate")
         enableEdgeToEdge()
         setContent {
             Lab6Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
+                    ZoneSelectionScreen(
+                        onShowTimeClick = { selectedZones ->
+                            val intent = Intent(this, TimeActivity::class.java).apply {
+                                putStringArrayListExtra(
+                                    TimeActivity.EXTRA_ZONES,
+                                    ArrayList(selectedZones)
+                                )
+                            }
+                            startActivity(intent)
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
             }
         }
     }
+
+    override fun onStart() { super.onStart(); Log.d("LIFECYCLE_LOG", "MainActivity: onStart") }
+    override fun onResume() { super.onResume(); Log.d("LIFECYCLE_LOG", "MainActivity: onResume") }
+    override fun onPause() { super.onPause(); Log.d("LIFECYCLE_LOG", "MainActivity: onPause") }
+    override fun onStop() { super.onStop(); Log.d("LIFECYCLE_LOG", "MainActivity: onStop") }
+    override fun onDestroy() { super.onDestroy(); Log.d("LIFECYCLE_LOG", "MainActivity: onDestroy") }
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
+fun ZoneSelectionScreen(
+    onShowTimeClick: (List<String>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedZones by rememberSaveable {
+        mutableStateOf(listOf("Europe/Warsaw", "America/New_York", "Asia/Tokyo"))
+    }
+
+    Column(
         modifier = modifier
-    )
-}
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = "Strefy czasowe",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "Wybierz strefy do pokazania",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    Lab6Theme {
-        Greeting("Android")
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(availableZones) { option ->
+                val isChecked = option.zoneId in selectedZones
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            selectedZones = if (isChecked) {
+                                selectedZones - option.zoneId
+                            } else {
+                                selectedZones + option.zoneId
+                            }
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = isChecked,
+                            onCheckedChange = { checked ->
+                                selectedZones = if (checked) {
+                                    selectedZones + option.zoneId
+                                } else {
+                                    selectedZones - option.zoneId
+                                }
+                            }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(text = option.city, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = option.zoneId,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = { onShowTimeClick(selectedZones) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = selectedZones.isNotEmpty()
+        ) {
+            Text("Pokaż czas")
+        }
     }
 }
